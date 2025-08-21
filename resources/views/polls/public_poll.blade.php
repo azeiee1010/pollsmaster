@@ -255,6 +255,237 @@
             }
         }
 
+        /* Share Button */
+        .share-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 16px;
+            color: white;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 1.2rem;
+            z-index: 10;
+        }
+
+        .share-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Share Modal */
+        .share-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .share-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .share-content {
+            background: var(--bg-primary);
+            border-radius: 20px;
+            padding: 2.5rem;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: var(--shadow-xl);
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .share-modal.active .share-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .share-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .share-close:hover {
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+        }
+
+        .share-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .share-url-container {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .share-url-input {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 1rem;
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+            font-family: 'Inter', monospace;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .share-url-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .copy-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .copy-btn:hover {
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .copy-btn.copied {
+            background: var(--success-gradient);
+        }
+
+        .share-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+        }
+
+        .share-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            background: var(--bg-primary);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .share-option:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .share-option i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .share-option span {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* Social media specific colors */
+        .share-option.twitter:hover {
+            border-color: #1da1f2;
+            color: #1da1f2;
+        }
+
+        .share-option.facebook:hover {
+            border-color: #4267b2;
+            color: #4267b2;
+        }
+
+        .share-option.whatsapp:hover {
+            border-color: #25d366;
+            color: #25d366;
+        }
+
+        .share-option.telegram:hover {
+            border-color: #0088cc;
+            color: #0088cc;
+        }
+
+        .share-option.email:hover {
+            border-color: #ea4335;
+            color: #ea4335;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success-gradient);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            z-index: 1100;
+            transform: translateX(400px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-weight: 600;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast i {
+            font-size: 1.2rem;
+        }
+
         /* Poll Body */
         .poll-body {
             padding: 3rem 2.5rem 2.5rem;
@@ -535,6 +766,15 @@
             .poll-icon {
                 font-size: 3rem;
             }
+
+            .share-content {
+                padding: 2rem 1.5rem;
+                margin: 1rem;
+            }
+
+            .share-options {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
 
         @media (max-width: 480px) {
@@ -551,6 +791,13 @@
             .main-container {
                 padding: 1rem 0;
             }
+
+            .share-button {
+                top: 15px;
+                right: 15px;
+                padding: 10px 12px;
+                font-size: 1rem;
+            }
         }
     </style>
 @endsection
@@ -559,6 +806,57 @@
     <!-- Floating Particles Background -->
     <div class="particles" id="particles"></div>
 
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <i class="fas fa-check-circle"></i>
+        <span>Link copied to clipboard!</span>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="share-modal">
+        <div class="share-content">
+            <button class="share-close" onclick="closeShareModal()">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <h3 class="share-title">
+                <i class="fas fa-share-alt me-2"></i>
+                Share This Poll
+            </h3>
+
+            <div class="share-url-container">
+                <input type="text" id="shareUrlInput" class="share-url-input" readonly>
+                <button class="copy-btn" onclick="copyToClipboard()">
+                    <i class="fas fa-copy"></i>
+                    Copy
+                </button>
+            </div>
+
+            <div class="share-options">
+                <a href="#" class="share-option twitter" onclick="shareOnTwitter()">
+                    <i class="fab fa-twitter"></i>
+                    <span>Twitter</span>
+                </a>
+                <a href="#" class="share-option facebook" onclick="shareOnFacebook()">
+                    <i class="fab fa-facebook-f"></i>
+                    <span>Facebook</span>
+                </a>
+                <a href="#" class="share-option whatsapp" onclick="shareOnWhatsApp()">
+                    <i class="fab fa-whatsapp"></i>
+                    <span>WhatsApp</span>
+                </a>
+                <a href="#" class="share-option telegram" onclick="shareOnTelegram()">
+                    <i class="fab fa-telegram"></i>
+                    <span>Telegram</span>
+                </a>
+                <a href="#" class="share-option email" onclick="shareViaEmail()">
+                    <i class="fas fa-envelope"></i>
+                    <span>Email</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
     <div class="main-container">
         <div class="container">
             <div class="row justify-content-center">
@@ -566,6 +864,11 @@
                     <div class="poll-card fade-in">
                         <!-- Poll Header -->
                         <div class="poll-header">
+                            <!-- Share Button -->
+                            <button class="share-button" onclick="openShareModal()" title="Share this poll">
+                                <i class="fas fa-share-alt"></i>
+                            </button>
+
                             <div class="poll-icon">
                                 <i class="fas fa-poll"></i>
                             </div>
@@ -609,6 +912,111 @@
 
 @push('scripts')
     <script>
+        // Global variables
+        let currentPollData = null;
+        const currentUrl = window.location.href;
+
+        // Share Modal Functions
+        function openShareModal() {
+            const modal = document.getElementById('shareModal');
+            const urlInput = document.getElementById('shareUrlInput');
+            urlInput.value = currentUrl;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeShareModal() {
+            const modal = document.getElementById('shareModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function copyToClipboard() {
+            const urlInput = document.getElementById('shareUrlInput');
+            const copyBtn = document.querySelector('.copy-btn');
+
+            urlInput.select();
+            urlInput.setSelectionRange(0, 99999);
+
+            navigator.clipboard.writeText(urlInput.value).then(() => {
+                // Update button
+                copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                copyBtn.classList.add('copied');
+
+                // Show toast
+                showToast();
+
+                // Reset button after 2 seconds
+                setTimeout(() => {
+                    copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            }).catch(() => {
+                // Fallback for older browsers
+                document.execCommand('copy');
+                showToast();
+            });
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function shareOnTwitter() {
+            const text = currentPollData ? `Check out this poll: "${currentPollData.question}"` : 'Check out this poll!';
+            const url =
+                `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(currentUrl)}`;
+            window.open(url, '_blank', 'width=600,height=400');
+        }
+
+        function shareOnFacebook() {
+            const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}`;
+            window.open(url, '_blank', 'width=600,height=400');
+        }
+
+        function shareOnWhatsApp() {
+            const text = currentPollData ? `Check out this poll: "${currentPollData.question}" ${currentUrl}` :
+                `Check out this poll: ${currentUrl}`;
+            const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function shareOnTelegram() {
+            const text = currentPollData ? `Check out this poll: "${currentPollData.question}"` : 'Check out this poll!';
+            const url = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function shareViaEmail() {
+            const subject = currentPollData ? `Poll: ${currentPollData.question}` : 'Check out this poll!';
+            const body = currentPollData ?
+                `Hi!\n\nI'd like to share this poll with you: "${currentPollData.question}"\n\n${currentPollData.description ? currentPollData.description + '\n\n' : ''}Vote here: ${currentUrl}` :
+                `Hi!\n\nI'd like to share this poll with you.\n\nVote here: ${currentUrl}`;
+
+            const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.location.href = mailtoUrl;
+        }
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function(e) {
+            const modal = document.getElementById('shareModal');
+            if (e.target === modal) {
+                closeShareModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeShareModal();
+            }
+        });
+
         // Create floating particles - matching login
         function createParticles() {
             const particlesContainer = document.getElementById('particles');
@@ -652,6 +1060,9 @@
                         alert(data.error);
                         return;
                     }
+
+                    // Store poll data globally for sharing
+                    currentPollData = data.poll;
 
                     $('#poll-question').text(data.poll.question);
                     $('#poll-description').text(data.poll.description || '');
@@ -701,7 +1112,7 @@
                                     $clickedButton.removeClass('loading')
                                         .html(
                                             '<i class="fas fa-check me-2"></i>Vote Recorded!'
-                                            )
+                                        )
                                         .css({
                                             'background': 'var(--success-gradient)',
                                             'color': 'white',
@@ -710,7 +1121,8 @@
 
                                     setTimeout(() => {
                                         showResults(res
-                                        .results); // Show new result after vote
+                                            .results
+                                            ); // Show new result after vote
                                     }, 1000);
                                 },
                                 error: function(err) {
@@ -802,6 +1214,16 @@
             });
 
             $('.back-btn').hover(
+                function() {
+                    $(this).find('i').addClass('fa-bounce');
+                },
+                function() {
+                    $(this).find('i').removeClass('fa-bounce');
+                }
+            );
+
+            // Share button hover effect
+            $('.share-button').hover(
                 function() {
                     $(this).find('i').addClass('fa-bounce');
                 },
