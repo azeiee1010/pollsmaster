@@ -1,4 +1,5 @@
 <style>
+    /* Floating Chatbot Icon */
     #chatbot-icon {
         position: fixed;
         bottom: 20px;
@@ -22,15 +23,15 @@
         transform: scale(1.1);
     }
 
+    /* Popup Window */
     #chatbot-popup {
         display: none;
         position: fixed;
         bottom: 100px;
         right: 20px;
         width: 400px;
-        /* wider */
         max-height: 550px;
-        background: white;
+        background: #ffffff;
         border: 1px solid #ccc;
         padding: 15px;
         border-radius: 15px;
@@ -38,9 +39,10 @@
         display: flex;
         flex-direction: column;
         box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
-        font-family: Arial, sans-serif;
+        font-family: "Segoe UI", Arial, sans-serif;
     }
 
+    /* Chat content area */
     #chat-content {
         flex: 1;
         overflow-y: auto;
@@ -48,15 +50,17 @@
         margin-bottom: 10px;
         background: #f9f9f9;
         border-radius: 10px;
+        scrollbar-width: thin;
     }
 
+    /* Message bubbles */
     .message {
         padding: 10px 14px;
         border-radius: 15px;
         margin-bottom: 8px;
         max-width: 85%;
         word-wrap: break-word;
-        line-height: 1.4;
+        line-height: 1.3;
     }
 
     .user-msg {
@@ -66,11 +70,24 @@
     }
 
     .bot-msg {
-        background-color: #e9ecef;
-        color: #333;
+        background-color: #eef3fc;
+        color: #222;
         align-self: flex-start;
+        border: 1px solid #cfd8e3;
     }
 
+    /* Adjust spacing for lines and paragraphs */
+    .bot-msg br {
+        line-height: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    .bot-msg p {
+        margin: 3px 0;
+    }
+
+    /* Loader (typing animation) */
     .loader {
         border: 4px solid #f3f3f3;
         border-top: 4px solid #007bff;
@@ -83,15 +100,11 @@
     }
 
     @keyframes spin {
-        0% {
-            transform: rotate(0deg);
-        }
-
-        100% {
-            transform: rotate(360deg);
-        }
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
     }
 
+    /* Input box */
     #chat-input {
         width: 100%;
         border: 1px solid #ccc;
@@ -101,21 +114,34 @@
         font-size: 14px;
     }
 
+    /* Enhanced bot message formatting */
     .bot-msg ul {
         padding-left: 20px;
+        margin: 5px 0;
     }
 
     .bot-msg li {
-        margin-bottom: 6px;
+        margin-bottom: 3px;
     }
 
     .bot-msg b,
+    .bot-msg strong {
+        color: #0056b3;
+        font-weight: 600;
+    }
+
     .bot-msg h4 {
-        color: #007bff;
+        margin: 5px 0 3px 0;
+        font-size: 15px;
+        color: #0056b3;
+        font-weight: bold;
     }
 </style>
 
+<!-- Chatbot icon -->
 <div id="chatbot-icon">💬</div>
+
+<!-- Chatbot popup -->
 <div id="chatbot-popup">
     <div id="chat-content"></div>
     <input type="text" id="chat-input" placeholder="Ask about PollsMaster...">
@@ -127,49 +153,54 @@
     const chatContent = document.getElementById('chat-content');
     const chatInput = document.getElementById('chat-input');
 
+    // Toggle popup visibility
     chatbotIcon.onclick = () => {
         popup.style.display = popup.style.display === 'flex' ? 'none' : 'flex';
     };
 
-    chatInput.addEventListener('keypress', function(e) {
+    // Handle user input and send message
+    chatInput.addEventListener('keypress', function (e) {
         if (e.key === 'Enter') {
             let msg = this.value.trim();
             if (!msg) return;
             this.value = '';
 
-            // User message
+            // Append user message
             let userBubble = document.createElement('div');
             userBubble.classList.add('message', 'user-msg');
             userBubble.innerText = msg;
             chatContent.appendChild(userBubble);
             chatContent.scrollTop = chatContent.scrollHeight;
 
-            // Loader
+            // Loader bubble
             let botBubble = document.createElement('div');
             botBubble.classList.add('message', 'bot-msg');
             botBubble.innerHTML = '<span class="loader"></span> PollsMaster Bot is typing...';
             chatContent.appendChild(botBubble);
             chatContent.scrollTop = chatContent.scrollHeight;
 
-            // Fetch response
+            // Send request to backend
             fetch('/chatbot', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({
-                        message: msg
-                    })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    botBubble.innerHTML = data.reply; // Render HTML directly
-                    chatContent.scrollTop = chatContent.scrollHeight;
-                })
-                .catch(err => {
-                    botBubble.innerHTML = "Oops! Something went wrong.";
-                });
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ message: msg })
+            })
+            .then(res => res.json())
+            .then(data => {
+                let formatted = data.reply
+                    .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>') // **bold**
+                    // .replace(/\n/g, '<br>')                // new lines
+                    .replace(/(^|\n)([A-Z][a-zA-Z\s]+:)/g, '$1<h4>$2</h4>'); // section titles
+
+                botBubble.innerHTML = formatted;
+                chatContent.scrollTop = chatContent.scrollHeight;
+            })
+            .catch(err => {
+                botBubble.innerHTML = "⚠️ Oops! Something went wrong.";
+            });
         }
     });
 </script>
