@@ -36,7 +36,7 @@
         padding: 15px;
         border-radius: 15px;
         z-index: 9999;
-        display: flex;
+        display: none;
         flex-direction: column;
         box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
         font-family: "Segoe UI", Arial, sans-serif;
