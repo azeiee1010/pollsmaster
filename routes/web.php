@@ -35,3 +35,6 @@ Route::get('/polls/user', [PollController::class, 'UserPollPage'])->name('polls.
 Route::get('ping', function () {
     return 'Pong';
 })->name('ping');
+
+Route::post('/chatbot', [App\Http\Controllers\ChatbotController::class, 'ask']);
+
