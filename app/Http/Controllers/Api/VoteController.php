@@ -3,63 +3,48 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\VoteRequest;
 use App\Models\Option;
-use App\Models\Poll;
-use App\Models\Vote;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\Contracts\PollRepositoryInterface;
+use App\Services\VoteService;
+use Illuminate\Http\JsonResponse;
 
 class VoteController extends Controller
 {
-    public function vote(Request $request)
+    public function __construct(
+        private PollRepositoryInterface $polls,
+        private VoteService $voteService,
+    ) {}
+
+    public function vote(VoteRequest $request, string $publicId): JsonResponse
     {
-        $validated = $request->validate([
-            'option_id' => 'required|exists:options,id',
-        ]);
+        $poll = $this->polls->findByPublicId($publicId);
 
-        // Fetch the selected option with its poll
-        $option = Option::with('poll')->findOrFail($validated['option_id']);
-        $poll = $option->poll;
-
-        // Check if poll is expired
-        if ($poll->expires_at && $poll->expires_at < now()) {
-            return response()->json(['error' => 'This poll has expired'], 403);
+        if (! $poll) {
+            return response()->json(['error' => 'Poll not found.'], 404);
         }
 
-        // Use IP for duplicate check
-        $voterIp = $request->ip();
+        $option = Option::where('id', $request->option_id)
+            ->where('poll_id', $poll->id)
+            ->first();
 
-        // Attempt to insert the vote (catch duplicate using DB constraint)
-        try {
-            DB::transaction(function () use ($poll, $option, $voterIp) {
-                Vote::create([
-                    'poll_id'   => $poll->id,
-                    'option_id' => $option->id,
-                    'voter_ip'  => $voterIp,
-                    'user_id'   => auth()->id(), // null if guest
-                ]);
-
-                // Increment option vote count
-                $option->increment('votes_count');
-            });
-        } catch (\Illuminate\Database\QueryException $e) {
-            if (str_contains($e->getMessage(), 'votes_poll_id_voter_ip_unique')) {
-                return response()->json(['error' => 'You have already voted in this poll'], 403);
-            }
-            return response()->json(['error' => 'Vote failed.'], 500);
+        if (! $option) {
+            return response()->json(['error' => 'Invalid option for this poll.'], 422);
         }
 
-        // Return updated poll results
-        $options = Option::where('poll_id', $poll->id)->get(['text', 'votes_count']);
+        $result = $this->voteService->cast($poll, $request->option_id, $request);
+
+        if (isset($result['already_voted'])) {
+            return response()->json(['error' => $result['reason']], 409);
+        }
+
+        if (isset($result['error'])) {
+            return response()->json(['error' => $result['error']], 403);
+        }
 
         return response()->json([
-            'message' => 'Vote submitted successfully',
-            'results' => $options->map(function ($opt) {
-                return [
-                    'option' => $opt->text,
-                    'votes'  => $opt->votes_count,
-                ];
-            })
+            'message' => 'Vote submitted successfully.',
+            'results' => $result['results'],
         ], 201);
     }
 }

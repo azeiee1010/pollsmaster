@@ -63,7 +63,7 @@ class AuthController extends Controller
             return response()->json([
                 'status'        => true,
                 'message'       => 'Registration successful! Welcome to PollsMaster.',
-                'access_token'  => $tokenResult->accessToken,
+                'access_token'  => $tokenResult->plainTextToken,
                 'token_type'    => 'Bearer',
                 'user'          => [
                     'id'    => $user->id,
@@ -135,7 +135,7 @@ class AuthController extends Controller
             return response()->json([
                 'status'        => true,
                 'message'       => 'Login successful! Welcome back to PollsMaster.',
-                'access_token'  => $tokenResult->accessToken,
+                'access_token'  => $tokenResult->plainTextToken,
                 'token_type'    => 'Bearer',
                 'user'          => [
                     'id'    => $user->id,
@@ -158,7 +158,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         try {
-            $request->user()->token()->revoke();
+            $request->user()->currentAccessToken()->delete();
 
             return response()->json([
                 'status'  => true,

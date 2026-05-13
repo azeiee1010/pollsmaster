@@ -21,17 +21,15 @@ Route::middleware('guest')->group(function () {
     Route::view('/register', 'auth.register')->name('register');
 });
 
-Route::middleware(['web'])->group(function () {
-    Route::get('', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-});
+Route::get('/', [DashboardController::class, 'index']);
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
 Route::get('/polls/view/{public_id}', function ($public_id) {
     return view('polls.public_poll', ['public_id' => $public_id]);
 });
 
 Route::get('/polls/category/{id}', [PollController::class, 'categoryPage'])->name('polls.byCategory');
-Route::get('/polls/user', [PollController::class, 'UserPollPage'])->name('polls.byUser');
+Route::get('/polls/user', [PollController::class, 'userPollPage'])->name('polls.byUser');
 Route::get('ping', function () {
     return 'Pong';
 })->name('ping');

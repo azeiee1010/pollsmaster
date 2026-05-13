@@ -27,6 +27,13 @@ class Poll extends Model
         'expires_at' => 'datetime',
     ];
 
+    protected $appends = ['created_diff'];
+
+    public function getCreatedDiffAttribute(): string
+    {
+        return $this->created_at?->diffForHumans() ?? 'recently';
+    }
+
     // ✅ Relationships
     public function user()
     {

@@ -3,218 +3,116 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Poll;
+use App\Http\Requests\StorePollRequest;
 use App\Models\Vote;
+use App\Repositories\Contracts\PollRepositoryInterface;
+use App\Services\PollService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 class PollController extends Controller
 {
-    // Get all polls (with pagination & latest first)
-    public function index()
-    {
-        $polls = Poll::withCount('votes')
-            ->orderByDesc('created_at')
-            ->paginate(10);
+    public function __construct(
+        private PollRepositoryInterface $polls,
+        private PollService $pollService,
+    ) {}
 
-        return response()->json($polls);
+    public function index(): JsonResponse
+    {
+        return response()->json($this->polls->paginateLatest());
     }
 
-    // Get active polls (not expired)
-    public function active()
+    public function active(): JsonResponse
     {
-        $polls = Poll::where('expires_at', '>', now())
-            ->orderByDesc('created_at')
-            ->withCount('votes')
-            ->paginate(10);
-
-        return response()->json($polls);
+        return response()->json($this->polls->getActivePolls());
     }
 
-    public function store(Request $request)
+    public function store(StorePollRequest $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'question'         => 'required|string|max:255',
-            'description'   => 'nullable|string',
-            'category_id'   => 'nullable|exists:categories,id',
-            'is_anonymous'  => 'nullable|boolean',
-            'expires_at'    => 'nullable|date|after:now',
-            'options'       => 'required|array|min:2|max:10',
-            'options.*'     => 'required|string|max:100',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        DB::beginTransaction();
-
         try {
-            $poll = Poll::create([
-                'user_id'      => Auth::id() ?? 1,
-                'category_id'  => $request->category_id,
-                'question'        => $request->question,
-                'description'  => $request->description,
-                'is_anonymous' => $request->boolean('is_anonymous') ?? true,
-                'expires_at'   => $request->expires_at ?? now()->addDays(7),
-                'public_id'    => Str::uuid()->toString(), // generate UUID
-            ]);
-
-            foreach ($request->options as $optionText) {
-                $poll->options()->create([
-                    'text' => $optionText // ✅ correct column name
-                ]);
-            }
-
+            DB::beginTransaction();
+            $poll = $this->pollService->create($request->validated(), $request->user()->id);
             DB::commit();
 
-            return response()->json([
-                'message' => 'Poll created successfully',
-                'poll'    => $poll->load('options')
-            ], 201);
-        } catch (\Exception $e) {
+            return response()->json(['message' => 'Poll created successfully', 'poll' => $poll], 201);
+        } catch (\Throwable $e) {
             DB::rollBack();
-
-            return response()->json([
-                'error' => 'Something went wrong. Please try again.',
-                'debug' => $e->getMessage()
-            ], 500);
+            return response()->json(['error' => 'Failed to create poll. Please try again.'], 500);
         }
     }
 
-    // Get single poll details (with vote counts per option)
-    public function show($id)
+    public function show(string $id): JsonResponse
     {
-        $poll = Poll::with('votes')->findOrFail($id);
+        $poll = $this->polls->paginateLatest()->getCollection()->firstWhere('id', $id);
 
-        // Aggregate vote counts per option
-        $results = $poll->votes->groupBy('option')->map->count();
-
-        return response()->json([
-            'poll'    => $poll->only(['id', 'question', 'options', 'expires_at']),
-            'results' => $results,
-        ]);
+        return response()->json($poll ?? response()->json(['error' => 'Not found'], 404));
     }
 
-    public function pollResults($pollId)
+    public function publicPoll(string $publicId): JsonResponse
     {
-        $poll = Poll::with('options.votes')->findOrFail($pollId);
+        $poll = $this->polls->findByPublicId($publicId);
 
-        $results = $poll->options->map(function ($option) {
-            return [
-                'option' => $option->option_text,
-                'votes' => $option->votes->count()
-            ];
-        });
-
-        return response()->json($results);
-    }
-
-    public function results($publicId)
-    {
-        $poll = Poll::with('options')->where('public_id', $publicId)->firstOrFail();
-        // Prepare results with option text and vote count
-        $results = $poll->options->map(function ($option) {
-            return [
-                'option' => $option->text,
-                'votes' => $option->votes_count, // Assuming votes_count is a column in options table
-            ];
-        });
-
-        $response =  response()->json([
-            'poll' => [
-                'id' => $poll->id,
-                'question' => $poll->question,
-            ],
-            'results' => $results,
-        ]);
-
-        // dd($response);
-
-        return $response;
-    }
-
-    public function publicPoll($publicId)
-    {
-        $poll = Poll::with('options.votes')
-            ->where('public_id', $publicId)
-            ->first();
-
-        if (!$poll) {
+        if (! $poll) {
             return response()->json(['error' => 'Poll not found.'], 404);
         }
 
         $hasVoted = Vote::where('poll_id', $poll->id)
-            ->where('voter_ip', request()->ip())
+            ->where(function ($q) {
+                $userId = auth('sanctum')->id();
+                if ($userId) {
+                    $q->where('user_id', $userId);
+                } else {
+                    $q->where('voter_ip', request()->ip());
+                }
+            })
             ->exists();
 
-        // Prepare results (only if poll is closed)
-        $results = null;
-        if (!$poll->is_closed) {
-            $results = $poll->options->map(function ($option) {
-                return [
-                    'option' => $option->text,
-                    'votes' => $option->votes_count,
-                ];
-            });
-        }
-
         return response()->json([
-            'poll' => [
-                'question'    => $poll->question,
-                'description' => $poll->description,
-                'is_active'   => $poll->is_active,
-                'created_at'  => $poll->created_at,
-            ],
-            'options' => $poll->options->map(function ($option) {
-                return [
-                    'id'   => $option->id,
-                    'text' => $option->text,
-                ];
-            }),
-            'results' => $results,
+            'poll'      => $poll->only(['id', 'question', 'description', 'is_closed', 'expires_at', 'public_id', 'created_at']),
+            'options'   => $poll->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->text, 'votes_count' => $o->votes_count]),
             'has_voted' => $hasVoted,
+            'is_expired'=> $poll->expires_at?->isPast() ?? false,
         ]);
     }
 
-    public function closePoll($id)
+    public function results(string $publicId): JsonResponse
     {
-        $poll = Poll::where('user_id', auth()->id())->findOrFail($id);
-        $poll->update(['is_closed' => true]);
-        return response()->json(['message' => 'Poll closed']);
+        $poll = $this->polls->findByPublicId($publicId);
+
+        if (! $poll) {
+            return response()->json(['error' => 'Poll not found.'], 404);
+        }
+
+        $total = $poll->options->sum('votes_count');
+
+        return response()->json([
+            'poll'    => ['id' => $poll->id, 'question' => $poll->question],
+            'total'   => $total,
+            'results' => $poll->options->map(fn ($o) => [
+                'option'     => $o->text,
+                'votes'      => $o->votes_count,
+                'percentage' => $total > 0 ? round(($o->votes_count / $total) * 100, 1) : 0,
+            ]),
+        ]);
     }
 
-    public function getByCategory($id)
+    public function closePoll(int $id): JsonResponse
     {
-        $polls = Poll::with('category')
-            ->where('category_id', $id)
-            ->latest()
-            ->get()
-            ->map(function ($poll) {
-                $poll->created_diff = $poll->created_at->diffForHumans();
-                return $poll;
-            });
+        $closed = $this->polls->close($id, auth()->id());
 
-        return response()->json($polls);
+        return $closed
+            ? response()->json(['message' => 'Poll closed successfully.'])
+            : response()->json(['error' => 'Poll not found or unauthorized.'], 403);
     }
 
-    public function getByUser()
+    public function getByCategory(int $id): JsonResponse
     {
-        $id = Auth::user()->id;
-        $polls = Poll::with('category')
-            ->where('user_id', $id)
-            ->latest()
-            ->get()
-            ->map(function ($poll) {
-                $poll->created_diff = $poll->created_at->diffForHumans();
-                return $poll;
-            });
+        return response()->json($this->polls->getByCategory($id));
+    }
 
-        return response()->json($polls);
+    public function getByUser(): JsonResponse
+    {
+        return response()->json($this->polls->getByUser(auth()->id()));
     }
 }

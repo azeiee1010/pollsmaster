@@ -2,27 +2,19 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\PollRepositoryInterface;
+use App\Repositories\Contracts\VoteRepositoryInterface;
+use App\Repositories\PollRepository;
+use App\Repositories\VoteRepository;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     *
-     * @return void
-     */
-    public function register()
+    public function register(): void
     {
-        //
+        $this->app->bind(PollRepositoryInterface::class, PollRepository::class);
+        $this->app->bind(VoteRepositoryInterface::class, VoteRepository::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     *
-     * @return void
-     */
-    public function boot()
-    {
-        //
-    }
+    public function boot(): void {}
 }

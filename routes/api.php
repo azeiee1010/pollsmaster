@@ -20,13 +20,9 @@ use App\Http\Controllers\Api\VoteController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
-Route::middleware('auth:api')->group(function () {
+Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'getUser']);
     Route::post('/logout', [AuthController::class, 'logout']);
-});
-
-
-Route::middleware('auth:api')->group(function () {
     Route::post('/polls', [PollController::class, 'store']);
     Route::post('/polls/{id}/close', [PollController::class, 'closePoll']);
     Route::get('/polls/user', [PollController::class, 'getByUser']);
@@ -37,7 +33,7 @@ Route::get('/polls', [PollController::class, 'index']);
 Route::get('/polls/active', [PollController::class, 'active']);
 Route::get('/polls/{id}', [PollController::class, 'show']);
 
-Route::post('/polls/vote', [VoteController::class, 'store']);
+Route::post('/polls/vote', [VoteController::class, 'vote']);
 
 Route::get('/polls/public/{public_id}', [PollController::class, 'publicPoll']);
 Route::get('/polls/{poll}/results', [PollController::class, 'results']);
